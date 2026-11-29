@@ -1,6 +1,7 @@
-package com.jsbro98.packit.store;
+package com.jsbro98.packit.store.impl;
 
 import com.jsbro98.packit.model.ChatMessage;
+import com.jsbro98.packit.store.api.LimitingMessageStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;

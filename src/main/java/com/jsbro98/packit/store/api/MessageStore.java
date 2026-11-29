@@ -1,4 +1,4 @@
-package com.jsbro98.packit.store;
+package com.jsbro98.packit.store.api;
 
 import com.jsbro98.packit.model.ChatMessage;
 import java.util.List;

@@ -1,7 +1,7 @@
 package com.jsbro98.packit.service;
 
 import com.jsbro98.packit.model.ChatMessage;
-import com.jsbro98.packit.store.MessageStore;
+import com.jsbro98.packit.store.api.MessageStore;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

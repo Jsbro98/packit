@@ -3,7 +3,7 @@ package com.jsbro98.packit.unit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jsbro98.packit.model.ChatMessage;
-import com.jsbro98.packit.store.InMemoryMessageStore;
+import com.jsbro98.packit.store.impl.InMemoryMessageStore;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

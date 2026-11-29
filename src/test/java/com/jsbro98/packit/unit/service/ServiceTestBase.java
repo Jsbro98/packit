@@ -12,7 +12,7 @@ import com.jsbro98.packit.engine.api.ChatEngine;
 import com.jsbro98.packit.errors.InvalidMessageException;
 import com.jsbro98.packit.model.ChatMessage;
 import com.jsbro98.packit.service.ChatService;
-import com.jsbro98.packit.store.MessageStore;
+import com.jsbro98.packit.store.api.MessageStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
