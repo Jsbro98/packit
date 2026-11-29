@@ -13,6 +13,7 @@ export function createRenderer(): Renderer {
   const usernameInput = requireElement<HTMLInputElement>("#username");
   const submitButton = requireElement<HTMLButtonElement>("#send-button");
   const chatBox = requireElement<HTMLDivElement>(".chat-box");
+  const connectionElem = requireElement<HTMLDivElement>("#connection");
 
   function getDraft(): SendMessageRequest {
     return {
@@ -21,15 +22,22 @@ export function createRenderer(): Renderer {
     };
   }
 
+  function scrollToBottom() {
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
   return {
     appendToChat(message: ChatMessage) {
       appendMessage(message, chatBox);
+      scrollToBottom();
     },
 
     appendHistory(messageHistory: ChatMessage[]) {
       for (const message of messageHistory) {
         appendMessage(message, chatBox);
       }
+
+      scrollToBottom();
     },
 
     getDraft,
@@ -44,6 +52,23 @@ export function createRenderer(): Renderer {
         if (!draft.sender || !draft.content) return;
         callback(draft);
       });
+    },
+
+    displayConnect() {
+      connectionElem.textContent = "Connected";
+      connectionElem.classList.remove("disconnected");
+      connectionElem.classList.add("connected");
+    },
+
+    displayDisconnect() {
+      connectionElem.textContent = "Not Connected";
+      connectionElem.classList.remove("connected");
+      connectionElem.classList.add("disconnected");
+    },
+
+    displayConnecting() {
+      connectionElem.classList.remove("connected", "disconnected");
+      connectionElem.textContent = "Connecting...";
     },
   };
 }
