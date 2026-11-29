@@ -29,7 +29,12 @@ function main() {
   const onSendHandler: OnSendHandler = createOnSendHandler(client, renderer);
 
   // wire everything together
-  setClientHandler(client, connectionHandler);
+  setClientHandler(
+    client,
+    connectionHandler,
+    renderer.displayDisconnect,
+    renderer.displayConnecting,
+  );
   renderer.onSend(onSendHandler);
 
   // start the client side
@@ -54,6 +59,11 @@ function createConnectionHandler(
   renderer: Renderer,
 ): OnConnectHandler {
   return async function (_: IFrame) {
+    if (!client.connected) {
+      renderer.displayDisconnect();
+      return;
+    }
+
     const messageHistory = await withRetries<ChatMessage[]>(5, () => {
       return getMessageHistory();
     });
@@ -61,6 +71,8 @@ function createConnectionHandler(
     if (!Error.isError(messageHistory)) {
       renderer.appendHistory(messageHistory);
     }
+
+    renderer.displayConnect();
 
     // possibly buffer this
     client.subscribe("/topic/messages", (message) => {
