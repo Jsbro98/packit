@@ -20,13 +20,22 @@ export function createStompClient(): Client {
  * Extra logic is used for error handling and closing of the WebSocket
  *
  * @param client - STOMP client
- * @param onConnectHandler - callback passed in to configure what to do on the connect event
+ * @param onConnectHandler - callback used for when a client connects
+ * @param onDisconnectHandler - callback used when the client disconnects
+ * @param onReconnectingHandler - callback used to indicate reconnect is possible
  */
 export function setClientHandler(
   client: Client,
   onConnectHandler: OnConnectHandler,
+  onDisconnectHandler: () => void,
+  onReconnectingHandler: () => void,
 ): void {
-  client.onConnect = onConnectHandler;
+  let failures: number = 0;
+
+  client.onConnect = (frame) => {
+    failures = 0; // reset on success
+    return onConnectHandler(frame);
+  };
 
   client.onStompError = (event) => {
     console.error("Stomp error: ", event);
@@ -38,5 +47,12 @@ export function setClientHandler(
 
   client.onWebSocketClose = (event) => {
     console.log("WebSocket close:", event);
+    failures++;
+
+    if (client.active && failures < 3) {
+      onReconnectingHandler();
+    } else {
+      onDisconnectHandler();
+    }
   };
 }
