@@ -1,6 +1,9 @@
 :root {
   --text-area-background: rgb(255 255 255 / 0.42);
   --placeholder: rgb(0 0 0 / 0.55);
+  --status-connected: #2e9e4f;
+  --status-disconnected: #d13a3a;
+  --status-connecting: #d9a400;
 }
 
 html,
@@ -122,4 +125,39 @@ body {
 
 .message-content {
   font-size: large;
+}
+
+#connection {
+  color: lightgray;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  padding-right: 5px;
+  gap: 0.25em;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
+#connection::before {
+  content: "";
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 50%;
+  background: var(--status-connecting);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+#connection.connected::before {
+  background: var(--status-connected);
+  animation: none;
+}
+
+#connection.disconnected::before {
+  background: var(--status-disconnected);
+  animation: none;
 }
