@@ -28,6 +28,12 @@ export interface Renderer {
   clearDraft(): void;
   /** Registers the send handler. Not called when sender or content is empty. */
   onSend(callback: (draft: SendMessageRequest) => void): void;
+  /** Changes connection div to say `connected` and display a green circle. */
+  displayConnect(): void;
+  /** Changes connection div to say `disconnected` and display a red circle. */
+  displayDisconnect(): void;
+  /** Changes connection div to say `connecting...` and display a yellow circle. */
+  displayConnecting(): void;
 }
 
 /** Runs on every (re)connect, not just the first. */
