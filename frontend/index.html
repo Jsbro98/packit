@@ -1,23 +1,28 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8"/>
-    <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <head>
+    <meta charset="UTF-8" />
+    <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>frontend</title>
-</head>
-<body>
-<div id="app">
-    <form class="main-form">
+  </head>
+  <body>
+    <div id="app">
+      <form class="main-form">
         <label for="username">Username</label>
-        <input id="username" name="username" placeholder="user..." type="text"/>
+        <input
+          id="username"
+          name="username"
+          placeholder="user..."
+          type="text"
+        />
         <label for="user-textbox" id="user-textbox-label">Message</label>
         <textarea id="user-textbox" name="user-textbox" rows="5"></textarea>
         <button id="send-button" type="submit">Send</button>
-    </form>
-    <br>
-    <div class="chat-box"></div>
-</div>
-<script src="/src/main.ts" type="module"></script>
-</body>
+      </form>
+      <br />
+      <div class="chat-box"></div>
+    </div>
+    <script src="/src/main.ts" type="module"></script>
+  </body>
 </html>
