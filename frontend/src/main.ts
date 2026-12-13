@@ -10,6 +10,7 @@ import type {
   Renderer,
   ChatMessage,
 } from "./types";
+import { createMessageDedupe } from "./dedupe";
 
 // ####
 main();
@@ -44,41 +45,59 @@ function main() {
 // ---------- functions ----------
 
 /**
- * Builds the handler that runs on every (re)connect: subscribes to live
- * messages, then loads history
+ * Builds the handler that runs on every (re)connect.
+ *
+ * Subscribes to live messages first, buffering anything that arrives while
+ * history loads, then fetches history (with retries), flushes the buffer, and
+ * switches to streaming live messages. Rendered messages are deduplicated by
+ * `id` for the lifetime of the handler (the seen-id set is kept across
+ * reconnects), so a message already on screen is never appended again.
  *
  * @remarks
- * Re-runs on each reconnect, so history can be appended more than once
+ * Safe to re-run on reconnect: already-rendered messages, including buffered
+ * ones, are skipped by id. If history cannot be loaded after all retries, the
+ * failure is logged and the handler goes live with whatever was buffered.
  *
  * @param client - STOMP client to subscribe on
  * @param renderer - UI layer that receives messages
- * @returns The connect handler to pass to `setClientHandler`
+ * @returns A synchronous connect handler to pass to `setClientHandler`; all
+ *   async work is handled internally and never rejects into the library.
  */
 function createConnectionHandler(
   client: Client,
   renderer: Renderer,
 ): OnConnectHandler {
-  return async function (_: IFrame) {
-    if (!client.connected) {
-      renderer.displayDisconnect();
-      return;
-    }
+  const dedupe = createMessageDedupe();
 
-    const messageHistory = await withRetries<ChatMessage[]>(5, () => {
-      return getMessageHistory();
-    });
-
-    if (!Error.isError(messageHistory)) {
-      renderer.appendHistory(messageHistory);
-    }
-
+  return function (_: IFrame) {
+    let live = false;
+    const buffer: ChatMessage[] = [];
     renderer.displayConnect();
 
-    // possibly buffer this
-    client.subscribe("/topic/messages", (message) => {
-      const messageRecord: ChatMessage = JSON.parse(message.body);
-      renderer.appendToChat(messageRecord);
+    client.subscribe("/topic/messages", (request) => {
+      const message: ChatMessage = JSON.parse(request.body);
+      if (!live) {
+        buffer.push(message);
+      } else if (dedupe.isNew(message)) {
+        renderer.appendToChat(message);
+      }
     });
+
+    syncHistory().catch((error) => {
+      console.error("Failed to load message history:", error);
+    });
+
+    async function syncHistory(): Promise<void> {
+      const history = await withRetries<ChatMessage[]>(5, getMessageHistory);
+
+      if (history instanceof Error) {
+        console.error("Failed to load message history:", history);
+        renderer.appendHistory(dedupe.filterNew(buffer));
+      } else {
+        renderer.appendHistory(dedupe.filterNew(history.concat(buffer)));
+      }
+      live = true;
+    }
   };
 }
 
