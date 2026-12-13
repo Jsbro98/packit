@@ -1,19 +1,37 @@
-import type { SendMessageRequest, Renderer, ChatMessage } from "./types";
+import { MAX_RENDERED_MESSAGES } from "./config";
+import { createMessageWindow } from "./messageWindow";
+import { formatTimestamp } from "./time";
+import type { ChatMessage, Renderer, SendMessageRequest } from "./types";
 
 /**
- * Creates and returns a Renderer object used as a UI layer for messaging logic
- * Gets the required elements and then configures the Renderer object using those elements
+ * Creates and returns a Renderer object used as a UI layer for messaging logic.
+ * Gets the required elements and then configures the Renderer object using those
+ * elements.
  *
  * @throws {Error} if `requireElement` fails
  * @see requireElement
  * @returns a Renderer object
  */
 export function createRenderer(): Renderer {
-  const inputTextBox = requireElement<HTMLInputElement>("#user-textbox");
+  const form = requireElement<HTMLFormElement>(".main-form");
+  const inputTextBox = requireElement<HTMLTextAreaElement>("#user-textbox");
   const usernameInput = requireElement<HTMLInputElement>("#username");
-  const submitButton = requireElement<HTMLButtonElement>("#send-button");
   const chatBox = requireElement<HTMLDivElement>(".chat-box");
   const connectionElem = requireElement<HTMLDivElement>("#connection");
+  const retryButton = requireElement<HTMLButtonElement>("#retry-button");
+  const sendButton = requireElement<HTMLButtonElement>("#send-button");
+  const errorElem = requireElement<HTMLDivElement>("#composer-error");
+
+  // how close to the bottom counts as "following" the conversation
+  const SCROLL_THRESHOLD_PX = 40;
+
+  const messageWindow = createMessageWindow(MAX_RENDERED_MESSAGES);
+  const nodes = new Map<string, HTMLElement>();
+  let retryHandler: (() => void) | undefined;
+
+  retryButton.addEventListener("click", () => {
+    retryHandler?.();
+  });
 
   function getDraft(): SendMessageRequest {
     return {
@@ -22,22 +40,64 @@ export function createRenderer(): Renderer {
     };
   }
 
+  function isNearBottom(): boolean {
+    const distance =
+      chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight;
+    return distance <= SCROLL_THRESHOLD_PX;
+  }
+
   function scrollToBottom() {
     chatBox.scrollTop = chatBox.scrollHeight;
   }
 
+  function removeNode(id: string) {
+    const node = nodes.get(id);
+    if (!node) {
+      return;
+    }
+
+    node.remove();
+    nodes.delete(id);
+  }
+
+  function appendAccepted(messages: ChatMessage[], evictedIds: string[]) {
+    for (const message of messages) {
+      const node = createChatMessageNode(message);
+      nodes.set(message.id, node);
+      chatBox.appendChild(node);
+    }
+
+    for (const id of evictedIds) {
+      removeNode(id);
+    }
+  }
+
+  function setRetryVisible(visible: boolean) {
+    retryButton.hidden = !visible;
+  }
+
   return {
     appendToChat(message: ChatMessage) {
-      appendMessage(message, chatBox);
-      scrollToBottom();
+      const shouldScroll = isNearBottom();
+      const result = messageWindow.offer(message);
+      if (!result) {
+        return;
+      }
+
+      appendAccepted([result.message], result.evictedIds);
+      if (shouldScroll) {
+        scrollToBottom();
+      }
     },
 
     appendHistory(messageHistory: ChatMessage[]) {
-      for (const message of messageHistory) {
-        appendMessage(message, chatBox);
-      }
+      const shouldScroll = isNearBottom();
+      const { accepted, evictedIds } = messageWindow.offerAll(messageHistory);
+      appendAccepted(accepted, evictedIds);
 
-      scrollToBottom();
+      if (shouldScroll) {
+        scrollToBottom();
+      }
     },
 
     getDraft,
@@ -45,36 +105,68 @@ export function createRenderer(): Renderer {
       inputTextBox.value = "";
     },
 
+    restoreDraft(draft: SendMessageRequest) {
+      if (inputTextBox.value.trim() !== "") {
+        return;
+      }
+
+      inputTextBox.value = draft.content;
+      inputTextBox.focus();
+    },
+
     onSend(callback: (draft: SendMessageRequest) => void) {
-      submitButton.addEventListener("click", (e) => {
-        e.preventDefault();
-        const draft = getDraft();
-        if (!draft.sender || !draft.content) return;
-        callback(draft);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        callback(getDraft());
       });
+    },
+
+    onRetry(callback: () => void) {
+      retryHandler = callback;
+    },
+
+    setSending(sending: boolean) {
+      sendButton.disabled = sending;
+      sendButton.textContent = sending ? "Sending..." : "Send";
+      form.setAttribute("aria-busy", String(sending));
+    },
+
+    showSendError(message: string | null) {
+      const text = message?.trim() ?? "";
+      errorElem.textContent = text;
+      errorElem.hidden = text.length === 0;
     },
 
     displayConnect() {
       connectionElem.textContent = "Connected";
       connectionElem.classList.remove("disconnected");
       connectionElem.classList.add("connected");
+      setRetryVisible(false);
     },
 
     displayDisconnect() {
-      connectionElem.textContent = "Not Connected";
+      connectionElem.textContent = "Disconnected";
       connectionElem.classList.remove("connected");
       connectionElem.classList.add("disconnected");
+      setRetryVisible(true);
     },
 
     displayConnecting() {
       connectionElem.classList.remove("connected", "disconnected");
       connectionElem.textContent = "Connecting...";
+      setRetryVisible(false);
+    },
+
+    displayReconnecting() {
+      connectionElem.classList.remove("connected", "disconnected");
+      connectionElem.textContent = "Reconnecting...";
+      setRetryVisible(false);
     },
   };
 }
 
 /**
- * Creates a message element for the renderer
+ * Creates a message element for the renderer.
  *
  * @param message - ChatMessage type that was sent from the server
  * @returns DOM element representing the ChatMessage that was used in the parameter
@@ -85,9 +177,7 @@ function createChatMessageNode(message: ChatMessage): HTMLDivElement {
 
   const username: HTMLDivElement = document.createElement("div");
   username.textContent = `From: ${message.sender}`;
-
-  const timeStamp = createTimestamp(message.timestamp);
-  username.appendChild(timeStamp);
+  username.appendChild(createTimestamp(message.timestamp));
 
   const messageContent: HTMLParagraphElement = document.createElement("p");
   messageContent.classList.add("message-content");
@@ -97,18 +187,6 @@ function createChatMessageNode(message: ChatMessage): HTMLDivElement {
   result.appendChild(messageContent);
 
   return result;
-}
-
-/**
- * Creates a message element and then appends it to the `elem`
- * parameter passed in
- *
- * @param message - ChatMessage type that was sent from the server
- * @param elem - HTMLElement that is the target of the appended message
- */
-function appendMessage(message: ChatMessage, elem: HTMLElement) {
-  const messageNode = createChatMessageNode(message);
-  elem.appendChild(messageNode);
 }
 
 /**
@@ -126,46 +204,16 @@ function requireElement<T extends HTMLElement>(selector: string): T {
 
 /**
  * Uses a `timestamp` field from a ChatMessage object to create a span to use
- * as a timestamp element
+ * as a timestamp element.
  *
  * @param timestamp - Instant instance converted from Jackson to a string
- * @returns span element with normalized timestamp textcontent
+ * @returns span element with normalized timestamp textContent
  */
 function createTimestamp(timestamp: string): HTMLSpanElement {
   const timeStamp: HTMLSpanElement = document.createElement("span");
   timeStamp.classList.add("date-time");
-  const { time, date } = getDateTimeFromTimestamp(timestamp);
-  timeStamp.textContent = ` | ${time} ${date}`;
+  const parsed = formatTimestamp(timestamp);
+  timeStamp.textContent = parsed ? ` | ${parsed.time} ${parsed.date}` : "";
 
   return timeStamp;
-}
-
-/**
- * Takes in a timestamp from a ChatMessage timestamp field and converts it into
- * an object with two properties: `time` and `date`
- *
- * @param timestamp - Instant instance converted from Jackson to a string
- * @returns object with `time` and `date` properties
- */
-function getDateTimeFromTimestamp(timestamp: string): {
-  time: string;
-  date: string;
-} {
-  const instant = Temporal.Instant.from(timestamp);
-
-  // show in the user's local timezone
-  const local = instant.toZonedDateTimeISO(Temporal.Now.timeZoneId());
-
-  const time = local
-    .toLocaleString("en-US", { hour: "numeric", minute: "2-digit" })
-    .replace(/\s/g, "")
-    .toLowerCase();
-
-  const date = local.toLocaleString("en-US", {
-    month: "numeric",
-    day: "numeric",
-    year: "2-digit",
-  });
-
-  return { time, date };
 }

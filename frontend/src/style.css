@@ -1,9 +1,26 @@
 :root {
-  --text-area-background: rgb(255 255 255 / 0.42);
-  --placeholder: rgb(0 0 0 / 0.55);
-  --status-connected: #2e9e4f;
-  --status-disconnected: #d13a3a;
-  --status-connecting: #d9a400;
+  color-scheme: light dark;
+  --surface: rgb(15 23 42 / 0.82);
+  --text: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-area-background: rgb(255 255 255 / 0.92);
+  --placeholder: rgb(15 23 42 / 0.65);
+  --label-background: rgb(241 245 249 / 0.92);
+  --border: rgb(148 163 184 / 0.5);
+  --status-connected: #22c55e;
+  --status-disconnected: #ef4444;
+  --status-connecting: #eab308;
+  --accent: #0e7490;
+  --accent-hover: #0891b2;
+  --accent-active: #155e75;
+  --error-background: #fef2f2;
+  --error-border: #fca5a5;
+  --error-text: #7f1d1d;
+  --focus-ring: #fbbf24;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 html,
@@ -15,6 +32,12 @@ body {
 body {
   min-height: 100vh;
   background: url("assets/background.svg") center/cover no-repeat;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 /* ----- Main App Elem Styling ----- */
@@ -31,10 +54,6 @@ body {
   opacity: 1;
 }
 
-::-ms-input-placeholder {
-  color: var(--placeholder);
-}
-
 .main-form {
   padding: 0.5em;
   display: grid;
@@ -42,10 +61,13 @@ body {
   gap: 0.5em;
 }
 
-.main-form > label {
-  background: rgb(204 204 204 / 0.41);
+.main-form > label,
+.main-form > .form-label,
+#connection {
+  background: var(--label-background);
+  color: #0f172a;
   padding: 0.5em;
-  border: solid 1px #ccc;
+  border: solid 1px var(--border);
   border-radius: 0.75em;
   font-style: italic;
   max-width: fit-content;
@@ -53,20 +75,36 @@ body {
   align-self: center;
 }
 
+#username,
+#user-textbox {
+  background: var(--text-area-background);
+  color: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 0.5em;
+  padding: 0.5em;
+  font: inherit;
+}
+
 #username {
   max-width: 15%;
-  background: var(--text-area-background);
+}
+
+#user-textbox {
+  min-height: 3em;
+  resize: vertical;
 }
 
 #send-button {
   border: none;
   border-radius: 0.75em;
-  background: #126989;
+  background: var(--accent);
   color: white;
   padding: 0.5em;
   cursor: pointer;
+  font: inherit;
+  font-weight: 600;
 
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.2);
 
   transition:
     background-color 0.2s ease,
@@ -74,40 +112,67 @@ body {
     box-shadow 0.1s ease;
 }
 
-#send-button:hover {
-  background: #1783ab;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+#send-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.25);
 }
 
-#send-button:active {
-  background: #0f556f;
+#send-button:active:not(:disabled) {
+  background: var(--accent-active);
   transform: translateY(2px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.2);
 }
 
-#user-textbox {
-  background: var(--text-area-background);
+#send-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+  box-shadow: none;
+}
+
+#username:focus-visible,
+#user-textbox:focus-visible,
+#send-button:focus-visible,
+#retry-button:focus-visible,
+.chat-box:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ----- Inline errors ----- */
+
+#composer-error {
+  margin: 0 0.5em;
+  padding: 0.5em 0.75em;
+  border: 1px solid var(--error-border);
+  border-radius: 0.5em;
+  background: var(--error-background);
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+#composer-error[hidden] {
+  display: none;
 }
 
 /* ----- Chat box styling ----- */
 
-/* hack to render newline characters */
-.chat-box {
-  white-space: pre-line;
-}
-
 .chat-box {
   flex: 1;
-  min-height: 0; /* hack needed to make chat-box scrollable  */
-  overflow-y: scroll;
-  border-top: groove 1em #126786;
+  min-height: 0; /* needed to make chat-box scrollable */
+  margin: 0.5em;
+  overflow-y: auto;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1em;
+  background: var(--surface);
+  color: var(--text);
+  white-space: pre-line; /* render newline characters */
+  overflow-wrap: anywhere;
 }
 
 .chat-message {
   margin-bottom: 1.5em;
-  border-bottom: solid 1px rgb(204 204 204 / 0.16);
+  border-bottom: solid 1px rgb(148 163 184 / 0.25);
 }
 
 .chat-message > div {
@@ -115,25 +180,52 @@ body {
 }
 
 .chat-message > * {
-  color: lightgray;
+  color: var(--text);
 }
 
 .date-time {
   font-style: italic;
-  color: grey;
+  color: var(--text-muted);
 }
 
 .message-content {
+  margin: 0.25em 0 0;
   font-size: large;
 }
 
+/* ----- Connection status ----- */
+
+.connection-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
 #connection {
-  color: lightgray;
   display: flex;
   align-items: center;
   justify-content: start;
-  padding-right: 5px;
-  gap: 0.25em;
+  gap: 0.5em;
+  font-style: normal;
+}
+
+#retry-button {
+  border: 1px solid var(--border);
+  border-radius: 0.75em;
+  background: var(--label-background);
+  color: #0f172a;
+  padding: 0.5em 0.75em;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#retry-button:hover {
+  background: #e2e8f0;
+}
+
+#retry-button[hidden] {
+  display: none;
 }
 
 @keyframes pulse {
@@ -160,4 +252,14 @@ body {
 #connection.disconnected::before {
   background: var(--status-disconnected);
   animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #connection::before {
+    animation: none;
+  }
+
+  #send-button {
+    transition: none;
+  }
 }
