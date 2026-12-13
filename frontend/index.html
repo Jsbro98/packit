@@ -4,27 +4,60 @@
     <meta charset="UTF-8" />
     <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>frontend</title>
+    <title>PackIt</title>
   </head>
   <body>
-    <div id="app">
-      <form class="main-form">
-        <label for="connection">Connection</label>
-        <div id="connection"></div>
+    <main id="app">
+      <form class="main-form" aria-describedby="composer-error">
+        <span class="form-label">Connection</span>
+        <div class="connection-control">
+          <div
+            id="connection"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></div>
+          <button
+            id="retry-button"
+            type="button"
+            aria-label="Retry connection"
+            hidden
+          >
+            Retry
+          </button>
+        </div>
         <label for="username">Username</label>
         <input
           id="username"
           name="username"
           placeholder="user..."
           type="text"
+          autocomplete="nickname"
         />
         <label for="user-textbox" id="user-textbox-label">Message</label>
-        <textarea id="user-textbox" name="user-textbox" rows="5"></textarea>
+        <textarea
+          id="user-textbox"
+          name="user-textbox"
+          rows="5"
+          autocomplete="off"
+        ></textarea>
         <button id="send-button" type="submit">Send</button>
       </form>
-      <br />
-      <div class="chat-box"></div>
-    </div>
+      <div
+        id="composer-error"
+        role="alert"
+        aria-live="assertive"
+        hidden
+      ></div>
+      <div
+        class="chat-box"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-label="Chat messages"
+        tabindex="0"
+      ></div>
+    </main>
     <script src="/src/main.ts" type="module"></script>
   </body>
 </html>

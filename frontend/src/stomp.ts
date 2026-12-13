@@ -1,44 +1,72 @@
-import { Client } from "@stomp/stompjs";
+import { Client, ReconnectionTimeMode } from "@stomp/stompjs";
+import {
+  CONNECTION_TIMEOUT_MS,
+  RECONNECT_BASE_DELAY_MS,
+  RECONNECT_MAX_DELAY_MS,
+} from "./config";
 import type { OnConnectHandler } from "./types";
 
+interface ReconnectOptions {
+  /** Maximum number of failed connection closes before giving up. */
+  maxAttempts: number;
+}
+
+export interface ReconnectControl {
+  /** Restarts the connection after the retry budget was exhausted. */
+  retry(): void;
+}
+
 /**
- * Used to configure a STOMP client for STOMP operations
+ * Used to configure a STOMP client for STOMP operations.
  *
  * @returns a STOMP client configured as needed
  */
 export function createStompClient(): Client {
-  const client = new Client();
-
-  // using '/ws' for now to allow ngrok
-  client.brokerURL = "/ws";
-
-  return client;
+  return new Client({
+    // using '/ws' for now to allow ngrok
+    brokerURL: "/ws",
+    connectionTimeout: CONNECTION_TIMEOUT_MS,
+    reconnectDelay: RECONNECT_BASE_DELAY_MS,
+    maxReconnectDelay: RECONNECT_MAX_DELAY_MS,
+    reconnectTimeMode: ReconnectionTimeMode.EXPONENTIAL,
+    debug: () => {},
+  });
 }
 
 /**
- * Wires logic for listening to the server to a STOMP client using a callback
- * Extra logic is used for error handling and closing of the WebSocket
+ * Wires server-listening logic to a STOMP client using callbacks.
+ *
+ * @remarks
+ * The library keeps retrying while the client is active, so a close while
+ * active means "reconnecting" rather than a terminal disconnect. Reconnection
+ * stops after `maxAttempts` failed closes; the user can restart it with the
+ * returned control. The disconnected state is also reported after an explicit
+ * deactivate.
  *
  * @param client - STOMP client
  * @param onConnectHandler - callback used for when a client connects
- * @param onDisconnectHandler - callback used when the client disconnects
- * @param onReconnectingHandler - callback used to indicate reconnect is possible
+ * @param onDisconnectHandler - callback used when reconnection stops or the client is deactivated
+ * @param onReconnectingHandler - callback used while retries continue
+ * @param options - reconnect budget configuration
+ * @returns A control used to retry after the budget is exhausted
  */
 export function setClientHandler(
   client: Client,
   onConnectHandler: OnConnectHandler,
   onDisconnectHandler: () => void,
   onReconnectingHandler: () => void,
-): void {
-  let failures: number = 0;
+  options: ReconnectOptions,
+): ReconnectControl {
+  const maxAttempts = Math.max(1, Math.floor(options.maxAttempts));
+  let attempts = 0;
 
   client.onConnect = (frame) => {
-    failures = 0;
+    attempts = 0;
     onConnectHandler(frame);
   };
 
   client.onStompError = (event) => {
-    console.error("Stomp error: ", event);
+    console.error("Stomp error:", event);
   };
 
   client.onWebSocketError = (event) => {
@@ -47,12 +75,35 @@ export function setClientHandler(
 
   client.onWebSocketClose = (event) => {
     console.log("WebSocket close:", event);
-    failures++;
 
-    if (client.active && failures < 3) {
-      onReconnectingHandler();
-    } else {
+    if (!client.active) {
       onDisconnectHandler();
+      return;
     }
+
+    attempts += 1;
+    if (attempts >= maxAttempts) {
+      console.warn(
+        `Reconnection stopped after ${attempts} failed connection attempts.`,
+      );
+      client.deactivate().catch((error) => {
+        console.error("Failed to stop reconnection attempts:", error);
+      });
+      onDisconnectHandler();
+      return;
+    }
+
+    onReconnectingHandler();
+  };
+
+  return {
+    retry() {
+      if (client.active) {
+        return;
+      }
+
+      attempts = 0;
+      client.activate();
+    },
   };
 }

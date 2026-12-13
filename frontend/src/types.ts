@@ -26,14 +26,24 @@ export interface Renderer {
   getDraft(): SendMessageRequest;
   /** Empties the message box (not the username). */
   clearDraft(): void;
-  /** Registers the send handler. Not called when sender or content is empty. */
+  /** Restores a draft's content when the message box is still empty. */
+  restoreDraft(draft: SendMessageRequest): void;
+  /** Registers the send handler. Called for every submit; the handler validates empty fields. */
   onSend(callback: (draft: SendMessageRequest) => void): void;
+  /** Registers the retry handler used by the connection status control. */
+  onRetry(callback: () => void): void;
+  /** Disables the send button and marks the form busy while a send is pending. */
+  setSending(sending: boolean): void;
+  /** Shows or clears the inline send error message. */
+  showSendError(message: string | null): void;
   /** Changes connection div to say `connected` and display a green circle. */
   displayConnect(): void;
   /** Changes connection div to say `disconnected` and display a red circle. */
   displayDisconnect(): void;
   /** Changes connection div to say `connecting...` and display a yellow circle. */
   displayConnecting(): void;
+  /** Changes connection div to say `reconnecting...` and display a yellow circle. */
+  displayReconnecting(): void;
 }
 
 /** Runs on every (re)connect, not just the first. */

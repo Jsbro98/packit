@@ -1,6 +1,9 @@
 // frontend/vite.config.ts
 import { defineConfig } from "vite";
 
+const backendUrl = process.env.PACKIT_BACKEND_URL ?? "http://localhost:8080";
+const websocketBackendUrl = backendUrl.replace(/^http/, "ws");
+
 export default defineConfig({
   build: {
     outDir: "../src/main/resources/static",
@@ -8,9 +11,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      "/api": "http://localhost:8080",
+      "/api": backendUrl,
       "/ws": {
-        target: "ws://localhost:8080",
+        target: websocketBackendUrl,
         ws: true,
       },
     },

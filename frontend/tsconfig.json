@@ -3,7 +3,7 @@
     "target": "es6",
     "module": "esnext",
     "lib": ["ES2023", "DOM", "ESNext"],
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "skipLibCheck": true,
     "strict": true,
     "allowJs": true,
@@ -20,5 +20,5 @@
     "noFallthroughCasesInSwitch": true,
     "sourceMap": true
   },
-  "include": ["src"]
+  "include": ["src", "test", "e2e", "playwright.config.ts"]
 }
