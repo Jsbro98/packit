@@ -33,8 +33,8 @@ export function setClientHandler(
   let failures: number = 0;
 
   client.onConnect = (frame) => {
-    failures = 0; // reset on success
-    return onConnectHandler(frame);
+    failures = 0;
+    onConnectHandler(frame);
   };
 
   client.onStompError = (event) => {
