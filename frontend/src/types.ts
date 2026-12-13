@@ -37,5 +37,5 @@ export interface Renderer {
 }
 
 /** Runs on every (re)connect, not just the first. */
-export type OnConnectHandler = (frame: IFrame) => Promise<void>;
+export type OnConnectHandler = (frame: IFrame) => void;
 export type OnSendHandler = (draft: SendMessageRequest) => void;
