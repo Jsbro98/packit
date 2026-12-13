@@ -35,9 +35,9 @@ class SimpleChatEngineTest {
   void registerListener_shouldThrow_whenGivenANullListener() {
     MessageListener listener = null;
 
-    IllegalArgumentException ex =
-        assertThrows(IllegalArgumentException.class, () -> chatEngine.registerListener(listener));
-    assertEquals("listener cannot be null", ex.getMessage());
+    NullPointerException ex =
+        assertThrows(NullPointerException.class, () -> chatEngine.registerListener(listener));
+    assertEquals("listener must not be null", ex.getMessage());
   }
 
   @Test
